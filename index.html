@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* CSS Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .calculator {
+            width: 100%;
+            max-width: 400px;
+            background-color: #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .display {
+            padding: 25px;
+            background-color: #2c3e50;
+            color: white;
+            text-align: right;
+            position: relative;
+        }
+
+        .history {
+            font-size: 1rem;
+            opacity: 0.7;
+            height: 1.5rem;
+            margin-bottom: 10px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .current-input {
+            font-size: 2.5rem;
+            font-weight: 300;
+            word-wrap: break-word;
+            overflow: hidden;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background-color: #e0e0e0;
+        }
+
+        button {
+            border: none;
+            outline: none;
+            padding: 20px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            background-color: #fff;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        button::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            border-radius: 100%;
+            transform: scale(1, 1) translate(-50%);
+            transform-origin: 50% 50%;
+        }
+
+        button:focus:not(:active)::after {
+            animation: ripple 0.6s ease-out;
+        }
+
+        @keyframes ripple {
+            0% {
+                transform: scale(0, 0);
+                opacity: 0.5;
+            }
+            100% {
+                transform: scale(20, 20);
+                opacity: 0;
+            }
+        }
+
+        .operator {
+            background-color: #f0f0f0;
+            color: #3498db;
+            font-weight: 500;
+        }
+
+        .equals {
+            background-color: #3498db;
+            color: white;
+            grid-column: span 2;
+        }
+
+        .function {
+            color: #e74c3c;
+        }
+
+        .number {
+            color: #333;
+        }
+
+        .clear, .delete {
+            color: #e74c3c;
+        }
+
+        button:hover {
+            background-color: #f5f5f5;
+        }
+
+        .operator:hover, .function:hover {
+            background-color: #e0e0e0;
+        }
+
+        .equals:hover {
+            background-color: #2980b9;
+        }
+
+        .clear:hover, .delete:hover {
+            background-color: #f5e0e0;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 480px) {
+            button {
+                padding: 18px;
+                font-size: 1.1rem;
+            }
+            
+            .current-input {
+                font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 350px) {
+            button {
+                padding: 15px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="history" id="history"></div>
+            <div class="current-input" id="current-input">0</div>
+        </div>
+        <div class="buttons">
+            <button class="clear function" onclick="clearAll()">AC</button>
+            <button class="delete function" onclick="deleteLastChar()">DEL</button>
+            <button class="function" onclick="appendOperator('%')">%</button>
+            <button class="operator" onclick="appendOperator('/')">/</button>
+            
+            <button class="number" onclick="appendNumber('7')">7</button>
+            <button class="number" onclick="appendNumber('8')">8</button>
+            <button class="number" onclick="appendNumber('9')">9</button>
+            <button class="operator" onclick="appendOperator('*')">×</button>
+            
+            <button class="number" onclick="appendNumber('4')">4</button>
+            <button class="number" onclick="appendNumber('5')">5</button>
+            <button class="number" onclick="appendNumber('6')">6</button>
+            <button class="operator" onclick="appendOperator('-')">-</button>
+            
+            <button class="number" onclick="appendNumber('1')">1</button>
+            <button class="number" onclick="appendNumber('2')">2</button>
+            <button class="number" onclick="appendNumber('3')">3</button>
+            <button class="operator" onclick="appendOperator('+')">+</button>
+            
+            <button class="number" onclick="appendNumber('0')">0</button>
+            <button class="number" onclick="appendDecimal()">.</button>
+            <button class="function" onclick="calculateSquareRoot()">√</button>
+            <button class="function" onclick="calculatePower()">x²</button>
+            
+            <button class="equals" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        // Calculator state
+        let currentInput = '0';
+        let calculationHistory = '';
+        let resetInput = false;
+
+        // DOM elements
+        const currentInputElement = document.getElementById('current-input');
+        const historyElement = document.getElementById('history');
+
+        // Initialize calculator
+        function init() {
+            updateDisplay();
+            setupKeyboardSupport();
+        }
+
+        // Update display with current values
+        function updateDisplay() {
+            currentInputElement.textContent = currentInput;
+            historyElement.textContent = calculationHistory;
+        }
+
+        // Append number to current input
+        function appendNumber(number) {
+            if (currentInput === '0' || resetInput) {
+                currentInput = number;
+                resetInput = false;
+            } else {
+                currentInput += number;
+            }
+            updateDisplay();
+        }
+
+        // Append decimal point
+        function appendDecimal() {
+            if (resetInput) {
+                currentInput = '0.';
+                resetInput = false;
+            } else if (!currentInput.includes('.')) {
+                currentInput += '.';
+            }
+            updateDisplay();
+        }
+
+        // Append operator to calculation
+        function appendOperator(operator) {
+            if (resetInput) {
+                calculationHistory = currentInput + ' ' + operator + ' ';
+                resetInput = false;
+                updateDisplay();
+                return;
+            }
+
+            // If history is empty, just add current input and operator
+            if (calculationHistory === '') {
+                calculationHistory = currentInput + ' ' + operator + ' ';
+            } else {
+                // Otherwise, calculate the result so far and add operator
+                const parts = calculationHistory.split(' ');
+                if (parts.length >= 3) {
+                    // If there's already a pending operation, calculate it first
+                    const result = calculateResult(parts[0], parts[1], currentInput);
+                    calculationHistory = result + ' ' + operator + ' ';
+                } else {
+                    // Otherwise just add the current input
+                    calculationHistory = currentInput + ' ' + operator + ' ';
+                }
+            }
+            
+            currentInput = '0';
+            updateDisplay();
+        }
+
+        // Calculate the result
+        function calculate() {
+            if (calculationHistory === '' || resetInput) return;
+
+            const parts = calculationHistory.split(' ');
+            if (parts.length < 2) return;
+
+            const result = calculateResult(parts[0], parts[1], currentInput);
+            
+            // Update history to show the complete calculation
+            calculationHistory = calculationHistory + currentInput + ' =';
+            
+            currentInput = result.toString();
+            resetInput = true;
+            updateDisplay();
+        }
+
+        // Helper function to perform the actual calculation
+        function calculateResult(firstOperand, operator, secondOperand) {
+            const num1 = parseFloat(firstOperand);
+            const num2 = parseFloat(secondOperand);
+            
+            switch (operator) {
+                case '+':
+                    return num1 + num2;
+                case '-':
+                    return num1 - num2;
+                case '*':
+                    return num1 * num2;
+                case '/':
+                    if (num2 === 0) {
+                        alert("Cannot divide by zero");
+                        clearAll();
+                        return 'Error';
+                    }
+                    return num1 / num2;
+                case '%':
+                    return num1 % num2;
+                default:
+                    return num2;
+            }
+        }
+
+        // Calculate square root
+        function calculateSquareRoot() {
+            const num = parseFloat(currentInput);
+            if (num < 0) {
+                alert("Cannot calculate square root of negative number");
+                return;
+            }
+            currentInput = Math.sqrt(num).toString();
+            calculationHistory = '√(' + num + ')';
+            resetInput = true;
+            updateDisplay();
+        }
+
+        // Calculate power of 2
+        function calculatePower() {
+            const num = parseFloat(currentInput);
+            currentInput = Math.pow(num, 2).toString();
+            calculationHistory = num + '²';
+            resetInput = true;
+            updateDisplay();
+        }
+
+        // Clear all calculator state
+        function clearAll() {
+            currentInput = '0';
+            calculationHistory = '';
+            resetInput = false;
+            updateDisplay();
+        }
+
+        // Delete last character
+        function deleteLastChar() {
+            if (resetInput) return;
+            
+            if (currentInput.length === 1) {
+                currentInput = '0';
+            } else {
+                currentInput = currentInput.slice(0, -1);
+            }
+            updateDisplay();
+        }
+
+        // Keyboard support
+        function setupKeyboardSupport() {
+            document.addEventListener('keydown', function(event) {
+                const key = event.key;
+                
+                // Prevent default for calculator keys to avoid unexpected behavior
+                if (/[0-9\.\+\-\*\/%]/.test(key) || 
+                    key === 'Enter' || key === '=' || 
+                    key === 'Backspace' || key === 'Escape') {
+                    event.preventDefault();
+                }
+                
+                if (/[0-9]/.test(key)) {
+                    appendNumber(key);
+                } else if (key === '.') {
+                    appendDecimal();
+                } else if (/[\+\-\*\/%]/.test(key)) {
+                    appendOperator(key);
+                } else if (key === 'Enter' || key === '=') {
+                    calculate();
+                } else if (key === 'Backspace') {
+                    deleteLastChar();
+                } else if (key === 'Escape') {
+                    clearAll();
+                } else if (key.toLowerCase() === 's') {
+                    calculateSquareRoot();
+                } else if (key.toLowerCase() === 'p') {
+                    calculatePower();
+                }
+            });
+        }
+
+        // Initialize calculator when page loads
+        window.onload = init;
+    </script>
+</body>
+</html>
